@@ -41,7 +41,7 @@ A lightweight, local web-based reconnaissance dashboard that wraps **Nmap**, **S
 *(Note: Privileged Nmap scans like SYN scans `-sS` or OS detection `-O` require `sudo venv/bin/python3 web_tools.py`.)*
 
 2. Open the web interface:
-Visit the local address printed in your terminal (e.g., `http://127.0.0.1:8000` or `http://127.0.0.1:5000`).
+Visit the local address printed in your terminal (e.g., `http://127.0.0.1:8000`).
 
 ## Legal Disclaimer
 This tool is intended for **authorized security testing, educational purposes, and network administration only**. Scanning targets without explicit permission is illegal. The author assumes no liability for misuse.
