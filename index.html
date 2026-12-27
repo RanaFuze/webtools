@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Web-Tools</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace; }
+body { background-color: #050505; color: #d4d4d8; height: 100vh; display: flex; flex-direction: column; padding: 16px; }
+.app-container { border: 1px solid #262626; background: #0c0c0c; border-radius: 6px; display: flex; flex-direction: column; height: 100%; overflow: hidden; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.85); }
+header { text-align: center; padding: 14px; font-size: 1.6rem; font-weight: 700; border-bottom: 1px solid #262626; background: #080808; color: #e4e4e7; letter-spacing: 0.5px; }
+.workspace { display: grid; grid-template-columns: 280px 1fr 1.3fr; flex: 1; overflow: hidden; }
+.column { display: flex; flex-direction: column; border-right: 1px solid #262626; overflow: hidden; background: #0c0c0c; }
+.column:last-child { border-right: none; }
+.col-header { padding: 10px 14px; font-weight: 700; font-size: 1.05rem; border-bottom: 1px solid #1f1f1f; background: #111111; color: #a1a1aa; display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.tasks-list { padding: 12px; overflow-y: auto; flex: 1; }
+.tool-group { margin-bottom: 14px; border-bottom: 1px dashed #222222; padding-bottom: 10px; }
+.tool-row { display: flex; align-items: center; justify-content: space-between; font-weight: 600; padding: 4px 0; user-select: none; color: #e4e4e7; }
+.tool-row label { display: flex; align-items: center; gap: 8px; cursor: pointer; flex: 1; }
+.toggle-btn { background: #141414; border: 1px solid #2e2e2e; border-radius: 4px; width: 24px; height: 24px; cursor: pointer; font-weight: bold; color: #888888; }
+.toggle-btn:hover { background: #1f1f1f; color: #d4d4d8; }
+.flags-list { margin-left: 22px; margin-top: 6px; display: flex; flex-direction: column; gap: 6px; }
+.flags-list.collapsed { display: none; }
+.flag-item { display: flex; align-items: center; gap: 8px; font-size: 0.92rem; color: #71717a; cursor: pointer; }
+.flag-item:hover { color: #a1a1aa; }
+input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; accent-color: #52525b; }
+.input-area { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+.url-input { width: 100%; padding: 12px; font-size: 1rem; background: #070707; color: #f4f4f5; border: 1px solid #2a2a2a; border-radius: 4px; outline: none; }
+.url-input::placeholder { color: #52525b; }
+.url-input:focus { border-color: #52525b; box-shadow: 0 0 0 2px rgba(82, 82, 91, 0.25); }
+.run-btn { padding: 12px 20px; font-size: 1rem; font-weight: 700; color: #f4f4f5; background: #1f1f23; border: 1px solid #3f3f46; border-radius: 4px; cursor: pointer; transition: background 0.15s, border-color 0.15s; }
+.run-btn:hover:not(:disabled) { background: #27272a; border-color: #52525b; }
+.run-btn:disabled { background: #111111; border-color: #1f1f1f; color: #52525b; cursor: not-allowed; }
+.error-msg { color: #ef4444; font-size: 0.9rem; font-weight: 600; min-height: 20px; }
+.result-actions { display: flex; gap: 8px; }
+.icon-btn { background: #141414; color: #a1a1aa; border: 1px solid #2a2a2a; border-radius: 4px; padding: 4px 10px; font-size: 0.85rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 4px; }
+.icon-btn:hover { background: #1f1f1f; color: #e4e4e7; }
+.results-box { flex: 1; width: 100%; padding: 14px; background: #040404; color: #a3e635; font-family: "Fira Code", "Courier New", monospace; font-size: 0.9rem; line-height: 1.5; border: none; resize: none; outline: none; overflow-y: auto; white-space: pre-wrap; word-break: break-word; }
+.results-box::placeholder { color: #3f3f46; }
+ </style>
+</head>
+<body>
+  <div class="app-container">
+    <header>Web-Tools</header>
+    <div class="workspace">
+      <section class="column">
+        <div class="col-header">Tasks</div>
+        <div class="tasks-list" id="tasksContainer">Loading tools...</div>
+      </section>
+      <section class="column">
+        <div class="col-header">Input!</div>
+        <div class="input-area">
+          <input type="text" id="urlInput" class="url-input" placeholder="enter URL or target (e.g., example.com)" required />
+          <button id="runBtn" class="run-btn">Run Selected Tools</button>
+          <div id="errorMsg" class="error-msg"></div>
+        </div>
+      </section>
+      <section class="column">
+        <div class="col-header">
+          <span>Results</span>
+          <div class="result-actions">
+            <button id="copyBtn" class="icon-btn" title="Copy Results">Copy</button>
+            <button id="clearBtn" class="icon-btn" title="Clear Results">Clear</button>
+          </div>
+        </div>
+        <textarea id="resultsOutput" class="results-box" readonly placeholder="Terminal output will stream here..."></textarea>
+      </section>
+    </div>
+  </div>
+  <script>
+    const tasksContainer = document.getElementById("tasksContainer");
+    const urlInput = document.getElementById("urlInput");
+    const runBtn = document.getElementById("runBtn");
+    const errorMsg = document.getElementById("errorMsg");
+    const resultsOutput = document.getElementById("resultsOutput");
+    const copyBtn = document.getElementById("copyBtn");
+    const clearBtn = document.getElementById("clearBtn");
+
+    async function loadTools() {
+      const res = await fetch("/api/config");
+      const config = await res.json();
+      tasksContainer.innerHTML = "";
+
+      for (const [toolId, tool] of Object.entries(config)) {
+        const group = document.createElement("div");
+        group.className = "tool-group";
+        const isExpanded = tool.expanded !== false;
+
+        group.innerHTML = `
+          <div class="tool-row">
+            <label>
+              <input type="checkbox" class="tool-checkbox" data-tool-id="${toolId}" />
+              <span>${tool.label}</span>
+            </label>
+            <button type="button" class="toggle-btn" aria-label="Toggle flags">${isExpanded ? "^" : "v"}</button>
+          </div>
+          <div class="flags-list ${isExpanded ? "" : "collapsed"}">
+            ${tool.flags.map((f) => `
+              <label class="flag-item">
+                <input type="checkbox" class="flag-checkbox" data-tool-id="${toolId}" value="${f.id}" />
+                <span>${f.label}</span>
+              </label>
+            `).join("")}
+          </div>
+        `;
+
+        const toggleBtn = group.querySelector(".toggle-btn");
+        const flagsList = group.querySelector(".flags-list");
+        toggleBtn.addEventListener("click", () => {
+          const collapsed = flagsList.classList.toggle("collapsed");
+          toggleBtn.textContent = collapsed ? "v" : "^";
+        });
+
+        const toolCheckbox = group.querySelector(".tool-checkbox");
+        group.querySelectorAll(".flag-checkbox").forEach((flagCb) => {
+          flagCb.addEventListener("change", () => {
+            if (flagCb.checked) toolCheckbox.checked = true;
+          });
+        });
+
+        tasksContainer.appendChild(group);
+      }
+    }
+
+    runBtn.addEventListener("click", async () => {
+      errorMsg.textContent = "";
+      const url = urlInput.value.trim();
+
+      if (!url) {
+        errorMsg.textContent = "Please enter a URL or target.";
+        return;
+      }
+
+      const selectedTasks = [];
+      document.querySelectorAll(".tool-checkbox:checked").forEach((toolCb) => {
+        const toolId = toolCb.dataset.toolId;
+        const flagIds = Array.from(
+          document.querySelectorAll(`.flag-checkbox[data-tool-id="${toolId}"]:checked`)
+        ).map((cb) => cb.value);
+        selectedTasks.push({ toolId, flagIds });
+      });
+
+      if (selectedTasks.length === 0) {
+        errorMsg.textContent = "Select at least one tool checkbox on the left.";
+        return;
+      }
+
+      runBtn.disabled = true;
+      runBtn.textContent = "Running...";
+      resultsOutput.value = "";
+
+      try {
+        const response = await fetch("/api/run", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url, tasks: selectedTasks }),
+        });
+
+        if (!response.ok) {
+          const errData = await response.json();
+          errorMsg.textContent = errData.error || "Execution failed.";
+          return;
+        }
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder("utf-8");
+        let buffer = "";
+        const sep = String.fromCharCode(10, 10);
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+
+          buffer += decoder.decode(value, { stream: true });
+          const parts = buffer.split(sep);
+          buffer = parts.pop();
+
+          for (const part of parts) {
+            if (part.startsWith("data: ")) {
+              const data = JSON.parse(part.slice(6));
+              if (data.line !== undefined) {
+                resultsOutput.value += data.line + "\n";
+                resultsOutput.scrollTop = resultsOutput.scrollHeight;
+              }
+            }
+          }
+        }
+      } catch (err) {
+        errorMsg.textContent = "Connection error: " + err.message;
+      } finally {
+        runBtn.disabled = false;
+        runBtn.textContent = "Run Selected Tools";
+      }
+    });
+
+    copyBtn.addEventListener("click", async () => {
+      if (!resultsOutput.value) return;
+      await navigator.clipboard.writeText(resultsOutput.value);
+      const original = copyBtn.textContent;
+      copyBtn.textContent = "Copied!";
+      setTimeout(() => (copyBtn.textContent = original), 1500);
+    });
+
+    clearBtn.addEventListener("click", () => {
+      resultsOutput.value = "";
+    });
+
+    loadTools();
+  </script>
+</body>
+</html>
